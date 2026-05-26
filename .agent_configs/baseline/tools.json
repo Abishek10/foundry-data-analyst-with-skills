@@ -1,0 +1,62 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "run_shell",
+      "description": "Execute a bash command inside the /work directory. Use for python scripts, pip installs, curl, git, jq, and skill executables on $PATH.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {"type": "string", "description": "The shell command to execute"},
+          "timeout_seconds": {"type": "integer", "description": "Max execution time (default 120)"},
+          "workdir": {"type": "string", "description": "Working directory (default /work)"}
+        },
+        "required": ["command"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "fetch_url",
+      "description": "Download a remote file into /work with a 500MB cap.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "description": "The URL to download"},
+          "dest_path": {"type": "string", "description": "Destination path in /work"}
+        },
+        "required": ["url", "dest_path"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "read_file",
+      "description": "Read a text file from /work back into context.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string", "description": "Path to the file to read"},
+          "max_bytes": {"type": "integer", "description": "Maximum bytes to read (default 200000)"}
+        },
+        "required": ["path"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "save_artifact_as_data_url",
+      "description": "Turn a local file (e.g. PNG chart) into a data: URL for inline display.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string", "description": "Path to the file to convert"}
+        },
+        "required": ["path"]
+      }
+    }
+  }
+]

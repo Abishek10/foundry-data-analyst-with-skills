@@ -16,6 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
+COPY _vendor/ ./_vendor/
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 

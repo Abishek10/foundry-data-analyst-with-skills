@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Annotated
 
 import requests
+from azure.ai.agentserver.optimization import load_config
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -272,25 +273,39 @@ async def main() -> None:
     if not PROJECT_ENDPOINT:
         raise RuntimeError("PROJECT_ENDPOINT (or AZURE_AI_PROJECT_ENDPOINT) must be set")
 
-    log.info("data analyst agent starting; project=%s model=%s", PROJECT_ENDPOINT, MODEL_DEPLOYMENT_NAME)
+    config = load_config()
+    model_deployment_name = config.model or MODEL_DEPLOYMENT_NAME
+
+    log.info("data analyst agent starting; project=%s model=%s source=%s", PROJECT_ENDPOINT, model_deployment_name, config.source)
 
     async with (
         DefaultAzureCredential() as credential,
         AzureAIAgentClient(
             project_endpoint=PROJECT_ENDPOINT,
-            model_deployment_name=MODEL_DEPLOYMENT_NAME,
+            model_deployment_name=model_deployment_name,
             credential=credential,
         ) as client,
     ):
-        skills_appendix = await load_skills(PROJECT_ENDPOINT, credential)
-        instructions = INSTRUCTIONS + skills_appendix
+        # Skills: use optimized skills if available, otherwise load from local ./skills/
+        if config.has_skills:
+            instructions = config.compose_instructions()
+            log.info("using optimization-provided skills (%d skills)", len(config.skills))
+        else:
+            skills_appendix = await load_skills(PROJECT_ENDPOINT, credential)
+            instructions = (config.instructions or INSTRUCTIONS) + skills_appendix
+            log.info("using local skills (chars=%d)", len(skills_appendix))
+
+        # Apply optimized tool descriptions
+        tools = [run_shell, fetch_url, read_file, save_artifact_as_data_url]
+        config.apply_tool_descriptions(tools)
+
         agent = Agent(
             client,
             name="DataAnalystWithSkillsAgent",
             instructions=instructions,
-            tools=[run_shell, fetch_url, read_file, save_artifact_as_data_url],
+            tools=tools,
         )
-        log.info("agent listening on http://0.0.0.0:8088 (skills_chars=%d)", len(skills_appendix))
+        log.info("agent listening on http://0.0.0.0:8088")
         await from_agent_framework(agent).run_async()
 
 
